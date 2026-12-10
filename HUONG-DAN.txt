@@ -1,0 +1,46 @@
+BO CAI DAT MAY PHU CHO ANSIBLE
+=============================
+
+GOM CAC FILE (de cung mot thu muc):
+  CAI-DAT-MAY-PHU.bat   <- file de nhap dup
+  setup-ansible.ps1     <- script thuc hien
+  danh-sach-may.csv     <- danh sach may phu: Ten,MAC,IP tinh
+  OpenSSH-Win64-*.msi   <- (tuy chon) cho may phu khong co Internet
+
+SCRIPT LAM GI TREN MOI MAY PHU:
+  1. Tim may theo dia chi MAC trong danh-sach-may.csv va dat IP TINH
+     (IP dang bi may khac dung -> dung lai; dat xong khong ra mang -> tu tra ve DHCP)
+  2. Cai + bat OpenSSH Server
+  3. PowerShell lam shell mac dinh cho SSH
+  4. Mo tuong lua cong 22 + ping cho dai mang LAN
+  5. Tao tai khoan labadmin (Administrators)
+  6. Nap SSH key cua may chinh
+  7. Tat Fast Startup (de Wake-on-LAN chay)
+
+SUA 1 LAN:
+  danh-sach-may.csv: moi may 1 dong Ten,MAC,IP. Dong bat dau bang # bi bo qua.
+    Quy uoc: PCnn -> 192.168.1.(224 + nn). Nen gioi han DHCP cua router den .223.
+  setup-ansible.ps1 (phan CAU HINH o dau file):
+    $key      = nguyen dong cua lenh: cat ~/.ssh/id_ed25519.pub (trong WSL). KHONG BAO GIO dan private key.
+    $password = de trong "" -> script hoi mat khau moi lan chay (BAT BUOC khi dua len GitHub)
+    $mainIP   = dai mang duoc phep SSH vao, vd "192.168.1.0/24"
+    $gateway, $dns, $prefixLength = thong so mang cho IP tinh
+    $csvUrl   = link raw cua danh-sach-may.csv (dung khi chi tai rieng script tu GitHub)
+
+TREN MOI MAY PHU:
+  1. BIOS: bat Wake-on-LAN, cam day mang
+  2. Nhap dup CAI-DAT-MAY-PHU.bat, bam "Yes" khi Windows hoi quyen Admin
+  3. Nhap mat khau labadmin
+  4. Cho den khi hien "HOAN TAT"
+
+CACH KHAC - TAI TU GITHUB (PowerShell quyen Admin tren may phu):
+  [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+  $u = 'https://raw.githubusercontent.com/CerberusVN/bo-cai-may-phu/main/setup-ansible.ps1'
+  iwr $u -UseBasicParsing -OutFile $env:TEMP\setup-ansible.ps1
+  powershell -ExecutionPolicy Bypass -File $env:TEMP\setup-ansible.ps1
+  (danh-sach-may.csv duoc script tu tai tu GitHub)
+
+TREN MAY CHINH (WSL), SAU KHI CAI XONG CAC MAY PHU:
+  cd ~/lab-ansible
+  ./tao-inventory.sh      # tao inventory.ini tu danh-sach-may.csv
+  ./hello.sh              # moi may phu tra loi "Hello, connected"

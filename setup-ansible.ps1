@@ -87,18 +87,31 @@ try {
                     (NormMac $_.LinkLayerAddress) -ne (NormMac $adapter.MacAddress) }
                 if ($nb) { throw "IP $ip dang bi may khac dung (MAC $($nb[0].LinkLayerAddress)). Doi IP trong danh-sach-may.csv." }
 
-                Set-NetIPInterface -InterfaceAlias $ifName -AddressFamily IPv4 -Dhcp Disabled
-                Get-NetIPAddress -InterfaceAlias $ifName -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-                    Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
-                Get-NetRoute -InterfaceAlias $ifName -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
-                    Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
-                New-NetIPAddress -InterfaceAlias $ifName -IPAddress $ip -PrefixLength $prefixLength -DefaultGateway $gateway | Out-Null
-                Set-DnsClientServerAddress -InterfaceAlias $ifName -ServerAddresses $dns
-                Start-Sleep -Seconds 5
-                if (-not (Test-Connection $gateway -Count 2 -Quiet)) {
+                # Moi loi trong khoi nay -> tra ve DHCP de may khong bi mat mang
+                $okNet = $false
+                try {
+                    Set-NetIPInterface -InterfaceAlias $ifName -AddressFamily IPv4 -Dhcp Disabled
+                    Get-NetIPAddress -InterfaceAlias $ifName -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                        Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
+                    Get-NetRoute -InterfaceAlias $ifName -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+                        Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
+                    New-NetIPAddress -InterfaceAlias $ifName -IPAddress $ip -PrefixLength $prefixLength -DefaultGateway $gateway | Out-Null
+                    Set-DnsClientServerAddress -InterfaceAlias $ifName -ServerAddresses $dns
+                    # Windows can vai giay kiem tra trung IP -> thu toi da ~30 giay
+                    for ($i = 0; $i -lt 10 -and -not $okNet; $i++) {
+                        Start-Sleep -Seconds 3
+                        $okNet = Test-Connection $gateway -Count 1 -Quiet
+                    }
+                    if (-not $okNet) { throw "Khong ping duoc gateway $gateway sau 30 giay." }
+                } catch {
+                    Write-Host "   Loi khi dat IP tinh: $($_.Exception.Message) -> tra ve DHCP..." -ForegroundColor Yellow
+                    Get-NetIPAddress -InterfaceAlias $ifName -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                        Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
+                    Get-NetRoute -InterfaceAlias $ifName -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+                        Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
                     Set-NetIPInterface -InterfaceAlias $ifName -AddressFamily IPv4 -Dhcp Enabled
                     Set-DnsClientServerAddress -InterfaceAlias $ifName -ResetServerAddresses
-                    throw "Dat IP tinh $ip xong khong ping duoc gateway $gateway -> da tra ve DHCP."
+                    throw "Dat IP tinh $ip that bai, may da tro lai DHCP. Kiem tra gateway/IP trong cau hinh."
                 }
                 Write-Host "   $pcName -> IP tinh $ip (card '$ifName')." -ForegroundColor Green
             }

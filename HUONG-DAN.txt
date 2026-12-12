@@ -13,8 +13,8 @@ SCRIPT LAM GI TREN MOI MAY PHU:
   2. Cai + bat OpenSSH Server
   3. PowerShell lam shell mac dinh cho SSH
   4. Mo tuong lua cong 22 + ping cho dai mang LAN
-  5. Tao tai khoan labadmin (Administrators)
-  6. Nap SSH key cua may chinh
+  5. Tao tai khoan labadmin (Administrators), mat khau NGAU NHIEN (khong can nhap)
+  6. Nap SSH key cua may chinh, chi cho dang nhap SSH bang key (tat dang nhap bang mat khau)
   7. Tat Fast Startup (de Wake-on-LAN chay)
 
 SUA 1 LAN:
@@ -22,7 +22,8 @@ SUA 1 LAN:
     Quy uoc: PCnn -> 192.168.1.(224 + nn). Nen gioi han DHCP cua router den .223.
   setup-ansible.ps1 (phan CAU HINH o dau file):
     $key      = nguyen dong cua lenh: cat ~/.ssh/id_ed25519.pub (trong WSL). KHONG BAO GIO dan private key.
-    $password = de trong "" -> script hoi mat khau moi lan chay (BAT BUOC khi dua len GitHub)
+    $password = de trong "" -> tu tao mat khau ngau nhien; may da co labadmin thi giu mat khau cu
+                (KHONG ghi mat khau that vao day khi dua len GitHub)
     $mainIP   = dai mang duoc phep SSH vao, vd "192.168.1.0/24"
     $gateway, $dns, $prefixLength = thong so mang cho IP tinh
     $csvUrl   = link raw cua danh-sach-may.csv (dung khi chi tai rieng script tu GitHub)
@@ -30,11 +31,10 @@ SUA 1 LAN:
 TREN MOI MAY PHU:
   1. BIOS: bat Wake-on-LAN, cam day mang
   2. Nhap dup CAI-DAT-MAY-PHU.bat, bam "Yes" khi Windows hoi quyen Admin
-  3. Nhap mat khau labadmin
-  4. Cho den khi hien "HOAN TAT"
+  3. Cho den khi hien "HOAN TAT" (khong can nhap gi)
 
-TAI CA BO (1 file zip): https://cerberusvn.github.io/lab/lab.zip
-  (du phong: https://raw.githubusercontent.com/CerberusVN/lab/main/lab.zip)
+TAI CA BO (1 file zip): https://raw.githubusercontent.com/CerberusVN/lab/main/lab.zip
+  (link ngan khi bat GitHub Pages: https://cerberusvn.github.io/lab/lab.zip)
 
 CACH KHAC - CHI TAI SCRIPT (PowerShell quyen Admin tren may phu):
   [Net.ServicePointManager]::SecurityProtocol = 'Tls12'

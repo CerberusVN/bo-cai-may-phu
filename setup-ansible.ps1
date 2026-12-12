@@ -13,7 +13,8 @@
 
 # ---------- CAU HINH ----------
 $key      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOfNYoUJXZwqwgOKHBizRJSGtIpeRkUxrGGk1XEgMEcB lab-admin"   # Dan NGUYEN dong tu: cat ~/.ssh/id_ed25519.pub
-$password = ""                  # Mat khau labadmin. De trong "" -> script hoi khi chay (BAT BUOC de trong khi dua len GitHub)
+$password = ""                  # De trong "" -> tu tao mat khau ngau nhien (khong ai biet). Ansible dang nhap bang SSH key.
+                                # KHONG ghi mat khau that vao day khi dua len GitHub.
 $mainIP   = "192.168.1.0/24"    # Dai mang duoc phep SSH/ping vao may phu. "Any" = khong gioi han
 
 # IP tinh
@@ -35,17 +36,14 @@ try {
     if ($key -notmatch '^ssh-(ed25519|rsa) \S{20,}') {
         throw "Chua dan dung public key vao bien `$key (phai la nguyen dong ssh-ed25519 AAAA... rat dai)."
     }
+    # Khong hoi mat khau: neu de trong thi tu tao mat khau ngau nhien 24 ky tu
     if (-not $password) {
-        while ($true) {
-            $p1 = Read-Host "Nhap mat khau cho labadmin (it nhat 8 ky tu)" -AsSecureString
-            $p2 = Read-Host "Nhap lai mat khau" -AsSecureString
-            $t1 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p1))
-            $t2 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p2))
-            if ($t1.Length -lt 8) { Write-Host "Mat khau qua ngan." -ForegroundColor Yellow; continue }
-            if ($t1 -ne $t2)      { Write-Host "Hai lan nhap khong khop." -ForegroundColor Yellow; continue }
-            $password = $t1; break
-        }
-    }
+        $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%*-_=+'
+        $bytes = New-Object byte[] 24
+        [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+        $password = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
+        $randomPw = $true
+    } else { $randomPw = $false }
 
     # 1. Dat IP tinh theo danh sach
     Write-Host "1. Dat IP tinh..." -ForegroundColor Cyan
@@ -168,13 +166,18 @@ try {
           -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -Action Allow -RemoteAddress $mainIP | Out-Null
     }
 
-    # 5. Tao tai khoan quan tri dung chung (da co thi dat lai mat khau)
+    # 5. Tao tai khoan quan tri dung chung
     Write-Host "5. Tao tai khoan labadmin..." -ForegroundColor Cyan
     $secPw = ConvertTo-SecureString $password -AsPlainText -Force
+    $password = $null
     if (Get-LocalUser -Name "labadmin" -ErrorAction SilentlyContinue) {
-        Set-LocalUser -Name "labadmin" -Password $secPw -PasswordNeverExpires $true
+        # Da co: giu nguyen mat khau cu neu dang dung mat khau ngau nhien
+        if ($randomPw) { Set-LocalUser -Name "labadmin" -PasswordNeverExpires $true }
+        else           { Set-LocalUser -Name "labadmin" -Password $secPw -PasswordNeverExpires $true }
+        Write-Host "   labadmin da co -> $(if ($randomPw) {'giu nguyen mat khau'} else {'dat lai mat khau'})."
     } else {
         New-LocalUser -Name "labadmin" -Password $secPw -PasswordNeverExpires | Out-Null
+        Write-Host "   Da tao labadmin (mat khau $(if ($randomPw) {'ngau nhien, khong ai biet'} else {'theo cau hinh'}))."
     }
     # Tim nhom Administrators theo SID -> chay dung ca tren Windows tieng Viet/ngon ngu khac
     $admins = (Get-LocalGroup -SID "S-1-5-32-544").Name
@@ -186,6 +189,17 @@ try {
     Write-Host "6. Nap SSH key..." -ForegroundColor Cyan
     Set-Content -Path $authFile -Value $key -Encoding Ascii
     icacls.exe $authFile /inheritance:r /grant "*S-1-5-32-544:F" /grant "*S-1-5-18:F" | Out-Null
+
+    # Chi cho dang nhap SSH bang key (tat dang nhap bang mat khau).
+    # Dat o DAU file: sshd lay gia tri dau tien, va tranh roi vao khoi "Match" o cuoi file.
+    $cfgFile = "C:\ProgramData\ssh\sshd_config"
+    if (Test-Path $cfgFile) {
+        $lines = Get-Content $cfgFile
+        if ($lines.Count -eq 0 -or $lines[0] -ne 'PasswordAuthentication no') {
+            Set-Content -Path $cfgFile -Encoding Ascii -Value (@('PasswordAuthentication no') + $lines)
+        }
+        Write-Host "   SSH: chi dang nhap bang key."
+    }
     Restart-Service sshd
 
     # 7. Tat Fast Startup de Wake-on-LAN hoat dong (WOL trong BIOS van phai bat tay)

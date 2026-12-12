@@ -33,9 +33,12 @@ TREN MOI MAY PHU:
   3. Nhap mat khau labadmin
   4. Cho den khi hien "HOAN TAT"
 
-CACH KHAC - TAI TU GITHUB (PowerShell quyen Admin tren may phu):
+TAI CA BO (1 file zip): https://cerberusvn.github.io/lab/lab.zip
+  (du phong: https://raw.githubusercontent.com/CerberusVN/lab/main/lab.zip)
+
+CACH KHAC - CHI TAI SCRIPT (PowerShell quyen Admin tren may phu):
   [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
-  $u = 'https://raw.githubusercontent.com/CerberusVN/bo-cai-may-phu/main/setup-ansible.ps1'
+  $u = 'https://raw.githubusercontent.com/CerberusVN/lab/main/setup-ansible.ps1'
   iwr $u -UseBasicParsing -OutFile $env:TEMP\setup-ansible.ps1
   powershell -ExecutionPolicy Bypass -File $env:TEMP\setup-ansible.ps1
   (danh-sach-may.csv duoc script tu tai tu GitHub)

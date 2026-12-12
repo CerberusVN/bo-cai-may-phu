@@ -1,4 +1,4 @@
-﻿# =====================================================================
+# =====================================================================
 #  setup-ansible.ps1 - Chuan bi may phu cho Ansible (chay lai nhieu lan van an toan)
 #  Cach chay: nhap dup CAI-DAT-MAY-PHU.bat (tu xin quyen Admin)
 #
@@ -21,7 +21,7 @@ $gateway      = "192.168.1.1"
 $dns          = @("210.245.1.253", "210.245.1.254")
 $prefixLength = 24
 # Neu khong co danh-sach-may.csv canh script (vd. tai rieng script tu GitHub) thi tai danh sach tu day:
-$csvUrl   = "https://raw.githubusercontent.com/CerberusVN/bo-cai-may-phu/main/danh-sach-may.csv"
+$csvUrl   = "https://raw.githubusercontent.com/CerberusVN/lab/main/danh-sach-may.csv"
 # ------------------------------
 
 $ErrorActionPreference = "Stop"
